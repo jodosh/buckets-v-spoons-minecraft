@@ -1,0 +1,30 @@
+# Buckets v Spoons. Reload with /bvs reload after editing.
+
+teams:
+  buckets:
+    display-name: "Buckets"
+    color: aqua            # any Minecraft colour name: aqua, gold, red, blue, green, ...
+    # Item types this team's box counts. Durability, enchantments and names are ignored.
+    # Names are Minecraft item IDs, e.g. BUCKET, WOODEN_SHOVEL, IRON_SHOVEL.
+    items: [BUCKET]        # empty buckets only
+  spoons:
+    display-name: "Spoons"
+    color: gold
+    items: [WOODEN_SHOVEL] # still under discussion; add IRON_SHOVEL etc. here if agreed
+
+# How often the boxes are emptied and counted, in ticks (20 ticks = 1 second).
+drain-interval-ticks: 20
+
+# How often scores are written to disk, in seconds. They are also saved on shutdown.
+save-interval-seconds: 10
+
+# Text on each team's score sign: four lines in MiniMessage format.
+# Placeholders: <team> (display name), <score>, and <team_color>...</team_color> for the team colour.
+sign-lines:
+  - "<bold><team_color><team></team_color></bold>"
+  - "<black><score></black>"
+  - "<dark_gray>delivered</dark_gray>"
+  - ""
+
+# Ask players without a team to pick one when they join (Bedrock: pop-up form; Java: chat buttons).
+prompt-on-join: true

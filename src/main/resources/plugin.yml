@@ -1,0 +1,19 @@
+name: BucketsVSpoons
+version: '${version}'
+main: com.bucketsvspoons.BucketsVSpoons
+api-version: '26.3'
+description: Buckets v Spoons team game. Deliver your team's item to your team's deposit box.
+softdepend: [floodgate]
+
+commands:
+  bvs:
+    description: Buckets v Spoons commands
+    usage: /bvs help
+
+permissions:
+  bvs.join:
+    description: Choose a team and see the score
+    default: true
+  bvs.admin:
+    description: Set up boxes, signs and join blocks; edit teams and scores
+    default: op
