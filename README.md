@@ -123,14 +123,16 @@ This builds the jar and starts a throwaway Paper + Geyser + Floodgate server in 
 
 ### Releases
 
-Every push and pull request is built by GitHub Actions. To publish a release, push a version tag:
+To publish a release, push a version tag:
 
 ```bash
 git tag v0.2.0 && git push origin v0.2.0
 ```
 
 The workflow builds the jar with that version and attaches it, with a `SHA256SUMS.txt`, to a new GitHub Release.
-Dependabot opens weekly pull requests when new Paper API or Floodgate API versions come out.
+Pull requests are compile-checked but don't produce a jar, and plain pushes to `main` don't run anything.
+Dependabot opens weekly pull requests when new Paper API or Floodgate API versions come out, and the check on
+each one shows whether the update still builds.
 
 The design notes and decisions behind the plugin are in [PLAN.md](PLAN.md).
 
