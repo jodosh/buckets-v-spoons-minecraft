@@ -27,7 +27,7 @@ JV=$("${JAVA_HOME:+$JAVA_HOME/bin/}java" -XshowSettings:properties -version 2>&1
 if [ "${JV:-0}" -lt 25 ] 2>/dev/null; then
   echo "Building needs JDK 25 or newer; found Java ${JV:-none}. Set JAVA_HOME to a JDK 25+." >&2; exit 1
 fi
-./gradlew build -q
+./gradlew clean build -q
 mkdir -p "$DATA/plugins"
 rm -f "$DATA"/plugins/BucketsVSpoons-*.jar
 cp build/libs/BucketsVSpoons-*.jar "$DATA/plugins/"

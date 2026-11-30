@@ -1,4 +1,4 @@
-package com.bucketsvspoons;
+package io.github.jodosh.bucketsvspoons;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;

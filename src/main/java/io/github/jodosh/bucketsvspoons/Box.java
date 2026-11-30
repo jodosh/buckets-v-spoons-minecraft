@@ -1,4 +1,4 @@
-package com.bucketsvspoons;
+package io.github.jodosh.bucketsvspoons;
 
 import java.util.List;
 import java.util.stream.Collectors;

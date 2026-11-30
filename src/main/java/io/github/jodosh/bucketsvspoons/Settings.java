@@ -1,4 +1,4 @@
-package com.bucketsvspoons;
+package io.github.jodosh.bucketsvspoons;
 
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;

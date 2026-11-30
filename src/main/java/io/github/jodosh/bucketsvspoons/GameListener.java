@@ -1,4 +1,4 @@
-package com.bucketsvspoons;
+package io.github.jodosh.bucketsvspoons;
 
 import org.bukkit.Location;
 import org.bukkit.block.Block;

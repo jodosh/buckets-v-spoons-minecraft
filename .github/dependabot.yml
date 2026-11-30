@@ -1,0 +1,19 @@
+version: 2
+updates:
+  # Paper API and Floodgate API. A PR here plus a green build means the plugin still compiles.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      minecraft:
+        patterns: ["*"]
+
+  # The pinned Action SHAs in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

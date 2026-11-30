@@ -1,4 +1,4 @@
-package com.bucketsvspoons;
+package io.github.jodosh.bucketsvspoons;
 
 import java.util.Locale;
 import java.util.Optional;

@@ -1,46 +1,59 @@
 # Buckets v Spoons
 
-A Paper plugin for a team game on a Geyser/Floodgate server, so Java and Bedrock players can play together.
-Players pick a team, **Buckets** or **Spoons**, and race to deliver their item to their team's hidden deposit box.
-The box counts its team's item, deletes everything put into it, and a sign next to it shows the score.
+A team game plugin for Paper servers, built for crossplay with Geyser and Floodgate so Java and Bedrock players
+can play together.
 
-The full design and decisions are in [PLAN.md](PLAN.md).
+Players join one of two teams, **Buckets** or **Spoons**, and race to deliver their team's item to their team's
+**deposit box**, hidden somewhere in the world by the admins. Teams can deliver by hand, or build hopper and
+crafter factories that feed the box automatically. A sign next to each box shows the running score.
+
+## How to play (for players)
+
+1. **Pick a team.** When you first join you'll be asked to choose: Bedrock players get a pop-up, and Java
+   players get clickable buttons in chat. You can also step on a team's pressure plate in the lobby, if the
+   server has one, or type `/bvs join buckets` or `/bvs join spoons`. You can switch teams any time.
+2. **Find your team's box.** The admins have hidden one box for each team: a barrel or a double chest sitting on
+   bedrock, with a score sign nearby.
+3. **Fill it.** Buckets score with empty buckets, and Spoons score with wooden shovels (by default; the server
+   may count other items). Put them in by hand, or pipe them in with hoppers and crafters.
+4. **Everything in a box is deleted.** Only your team's item scores. Anything else is thrown away, so don't use
+   the box for storage. Worn or damaged items count the same as new ones.
+5. `/bvs score` shows the score at any time.
+
+The boxes, the bedrock under them and the score signs can't be broken, blown up or moved by pistons. Everything
+around them can be built on, so feel free to build your factory right up against your box.
 
 ## Requirements
 
-- Paper 26.3 (Java 25)
-- Optional: Floodgate. With it, Bedrock players get a pop-up form to pick a team.
+| | Version |
+|---|---|
+| Server | [Paper](https://papermc.io) **26.3** (Java 25). Tested on 26.3; later versions should usually work. |
+| Optional | [Floodgate](https://geysermc.org) for the Bedrock team-picker form. Without it, Bedrock players use join blocks or `/bvs join`. |
 
-## Build
+It doesn't depend on any other plugins, and it doesn't touch PvP, friendly fire or other server rules.
 
-```bash
-./gradlew build
-```
+## Install
 
-This needs a JDK 25 or newer (set `JAVA_HOME` if your default Java is older).
-The jar is written to `build/libs/BucketsVSpoons-<version>.jar`. Copy it into the server's `plugins/` folder.
+1. Download `BucketsVSpoons-<version>.jar` from the
+   [latest release](https://github.com/jodosh/buckets-v-spoons-minecraft/releases/latest).
+2. Put it in the server's `plugins/` folder and restart the server.
+3. Edit `plugins/BucketsVSpoons/config.yml` if you want, then run `/bvs reload`.
 
-## Test locally
+## Setting up a game (admins)
 
-```bash
-scripts/test-server.sh
-```
+Admin commands need the `bvs.admin` permission, which ops have by default.
 
-This builds the jar and starts a throwaway Paper + Geyser + Floodgate server in Podman (Docker works too), with its world in `run/`.
-Java players connect to `localhost:25565`, and Bedrock players to this machine on port 19132.
-`scripts/test-server.sh console <command>` runs a server console command. `stop` stops the server, and `wipe` deletes the test world.
+1. **Place each team's box:** a **barrel** or a **double chest**, sitting on **bedrock**. For a double chest,
+   both halves need bedrock underneath. The bedrock stops hoppers underneath stealing from the box.
+   Single chests aren't allowed, because someone could add a second half that isn't on bedrock.
+2. **Look at the box** and run `/bvs setbox buckets` (or `spoons`). Anything already inside is cleared.
+3. **Place a sign** near the box, look at it, and run `/bvs setsign buckets`. Tip: put the sign on a nearby
+   block rather than on the box itself, so every side of the box is free for feeders.
+4. **Optional, a lobby:** look at a pressure plate, button or sign and run `/bvs setjoin buckets`. Stepping on
+   it or clicking it then joins that team.
+5. `/bvs info` shows the setup, and `/bvs unset` removes whatever box, sign or join block you're looking at.
 
-## Setting up a game (admins, `bvs.admin`)
-
-1. Put a **barrel** or a **double chest** on bedrock. For a double chest, both halves need bedrock underneath.
-2. Look at it and run `/bvs setbox buckets` (or `spoons`).
-3. Look at a sign and run `/bvs setsign buckets` to make it that team's score sign.
-4. Optionally, look at a pressure plate or button in the lobby and run `/bvs setjoin buckets`.
-5. `/bvs info` shows the setup. `/bvs unset` removes whatever you're looking at.
-
-To change what each team's box counts, edit `items` in `plugins/BucketsVSpoons/config.yml` and run `/bvs reload`.
-
-## Commands
+### Commands
 
 | Command | Who | What it does |
 |---|---|---|
@@ -50,11 +63,76 @@ To change what each team's box counts, edit `items` in `plugins/BucketsVSpoons/c
 | `/bvs setsign <team>` | admin | Make the sign you're looking at the team's score sign |
 | `/bvs setjoin <team>` | admin | Make the block you're looking at join that team when stepped on or clicked |
 | `/bvs unset` | admin | Remove the box, sign or join block you're looking at |
-| `/bvs team set <player> <team>` | admin | Move a player to a team |
+| `/bvs team set <player> <team>` | admin | Move a player to a team (works for offline players too) |
 | `/bvs score set <team> <n>` | admin | Set a team's score |
 | `/bvs score reset confirm` | admin | Set both scores to 0 |
 | `/bvs info` | admin | Show the setup and scores |
 | `/bvs reload` | admin | Reload `config.yml` |
+
+| Permission | Default | Allows |
+|---|---|---|
+| `bvs.join` | everyone | `/bvs join`, `/bvs score` |
+| `bvs.admin` | ops | everything else |
+
+### Configuration
+
+`plugins/BucketsVSpoons/config.yml`, reloaded with `/bvs reload`:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `teams.<team>.display-name` | `Buckets` / `Spoons` | Name shown in chat, the name prefix and on signs |
+| `teams.<team>.color` | `aqua` / `gold` | Team colour: any Minecraft colour name |
+| `teams.<team>.items` | `[BUCKET]` / `[WOODEN_SHOVEL]` | Item IDs that box counts. Only the type matters, so damage, enchantments and names are ignored. |
+| `drain-interval-ticks` | `20` | How often the boxes are emptied and counted (20 ticks = 1 second) |
+| `save-interval-seconds` | `10` | How often scores are written to disk. They're also saved on shutdown. |
+| `sign-lines` | team, score, "delivered" | Four lines of [MiniMessage](https://docs.advntr.dev/minimessage/format.html) text. Placeholders: `<team>`, `<score>`, `<team_color>…</team_color>`. |
+| `prompt-on-join` | `true` | Ask players without a team to pick one when they join |
+
+Game state is kept in `plugins/BucketsVSpoons/`: `data.yml` holds team choices and box, sign and join-block
+locations, and `scores.yml` holds the scores. Use the commands rather than editing these files by hand.
+
+### Performance
+
+The plugin reads the two box inventories once a second, and redraws a sign only when its score changes. It
+doesn't watch hopper transfers, scan the world, or load chunks. Any lag will come from the farms feeding the
+factories (villagers, golems, tree farms), so use Paper's own entity and mob limits for that.
+
+## Development
+
+Building needs a **JDK 25 or newer**. Set `JAVA_HOME` if your default Java is older.
+
+```bash
+./gradlew build
+```
+
+The jar is written to `build/libs/`.
+
+### Test server
+
+```bash
+scripts/test-server.sh
+```
+
+This builds the jar and starts a throwaway Paper + Geyser + Floodgate server in Podman (Docker works too, with
+`alias podman=docker`). Its world is kept in `run/`, which git ignores. Java players connect to
+`localhost:25565`, and Bedrock players to this machine on port 19132.
+
+- `scripts/test-server.sh console <command>` runs a server console command, for example `console op <name>`.
+- `scripts/test-server.sh stop` stops the server.
+- `scripts/test-server.sh wipe` deletes the test world.
+
+### Releases
+
+Every push and pull request is built by GitHub Actions. To publish a release, push a version tag:
+
+```bash
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+The workflow builds the jar with that version and attaches it, with a `SHA256SUMS.txt`, to a new GitHub Release.
+Dependabot opens weekly pull requests when new Paper API or Floodgate API versions come out.
+
+The design notes and decisions behind the plugin are in [PLAN.md](PLAN.md).
 
 ## License
 

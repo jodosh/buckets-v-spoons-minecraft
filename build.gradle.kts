@@ -2,8 +2,9 @@ plugins {
     java
 }
 
-group = "com.bucketsvspoons"
-version = "0.1.0"
+group = "io.github.jodosh"
+// Release builds pass -PreleaseVersion=<x.y.z> (CI takes it from the git tag).
+version = providers.gradleProperty("releaseVersion").getOrElse("0.1.0-dev")
 
 repositories {
     mavenCentral()

@@ -1,4 +1,4 @@
-package com.bucketsvspoons;
+package io.github.jodosh.bucketsvspoons;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;

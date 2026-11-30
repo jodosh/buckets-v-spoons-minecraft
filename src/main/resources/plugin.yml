@@ -1,6 +1,6 @@
 name: BucketsVSpoons
 version: '${version}'
-main: com.bucketsvspoons.BucketsVSpoons
+main: io.github.jodosh.bucketsvspoons.BucketsVSpoons
 api-version: '26.3'
 description: Buckets v Spoons team game. Deliver your team's item to your team's deposit box.
 softdepend: [floodgate]
