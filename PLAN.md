@@ -1,6 +1,6 @@
 # Buckets v Spoons: plugin plan
 
-Status: v0.1.0 built and smoke-tested on a local Paper 26.3 server (2026-11-29). Not yet tested with real Java/Bedrock clients. Last updated 2026-11-29.
+Status: v0.1.0 released 2026-11-29 (GitHub Release, built by Actions from the tag). Smoke-tested on a local Paper 26.3 server. Not yet tested with real Java/Bedrock clients. Last updated 2026-11-29.
 
 ## What it is
 
