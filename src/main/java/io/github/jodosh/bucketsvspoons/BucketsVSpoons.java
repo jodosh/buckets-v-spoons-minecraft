@@ -39,7 +39,8 @@ public final class BucketsVSpoons extends JavaPlugin {
 
         PluginCommand cmd = getCommand("bvs");
         if (cmd != null) {
-            BvsCommand handler = new BvsCommand(this, data, boxes, teams, () -> settings);
+            WorldSetup setup = new WorldSetup(this, data, boxes, () -> settings, getLogger());
+            BvsCommand handler = new BvsCommand(this, data, boxes, teams, () -> settings, setup, bedrock);
             cmd.setExecutor(handler);
             cmd.setTabCompleter(handler);
         }

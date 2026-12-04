@@ -1,6 +1,6 @@
 # Buckets v Spoons: plugin plan
 
-Status: v0.1.0 released 2026-11-29 (GitHub Release, built by Actions from the tag). Smoke-tested on a local Paper 26.3 server. Not yet tested with real Java/Bedrock clients. Last updated 2026-11-29.
+Status: v0.2.0 tagged 2026-12-03 (adds `/bvs setup`, shulker-box counting, stone shovels for Spoons). v0.1.0 released 2026-11-29. Smoke-tested on local Paper 26.3 servers; real-player testing under way. Last updated 2026-12-03.
 
 ## What it is
 
@@ -39,7 +39,18 @@ doesn't touch it.
 - Chests won't open with a solid block on top. Decided 2026-11-29: **no rule against that**.
   Automated feeding and emptying still work on a blocked chest.
 - Tip: put the score sign on a nearby block, not on the box, so every side stays free for feeders.
-- **Setup:** admins place one box per team at random spots in the world. Finding your
+- **Automatic setup (`/bvs setup`, added 2026-12-03):** places both boxes for the admin. Decisions:
+  - Each box goes 250–1,000 blocks from the admin (configurable), the two in opposite directions give or take
+    15° each, on the surface: a double chest on bedrock, with a spruce sign about 10 blocks away facing it.
+  - Spots must be dry, solid, level ground (no water, lava, ice or tree trunks), inside the world border.
+    It tries 24 spots per box; nothing is placed until both are found.
+  - Far chunks are loaded or generated in the background (Paper async chunk loading), so the server doesn't freeze.
+  - The admin chooses **show** (coordinates and a teleport link, for testing) or **secret** (for the event).
+    Secret locations are kept out of `/bvs info` and the server log.
+  - It **refuses if either team already has a box**. `/bvs unset <team>` removes a box and sign without
+    having to find them; the old blocks stay as ordinary blocks.
+  - Scores are untouched; reset them separately.
+- **Setup by hand:** admins place one box per team at random spots in the world. Finding your
   team's box is the first part of the game. An admin looks at the container and runs
   `/bvs setbox <team>`. The plugin tags the block, and the tag survives restarts.
 - **The box goes on a bedrock block.** Hoppers and hopper minecarts can only pull from the block
@@ -64,8 +75,13 @@ teams:
   buckets:
     items: [BUCKET]          # empty buckets only, no water, lava or milk
   spoons:
-    items: [WOODEN_SHOVEL]   # still being discussed; add e.g. IRON_SHOVEL here
+    items: [STONE_SHOVEL]    # decided 2026-12-03 (was wooden)
 ```
+
+**Shulker boxes count their contents.** A shulker box put in a box scores every counted item inside it,
+and the shulker box itself is deleted with everything else (decided 2026-12-03). The plugin only looks inside
+when a shulker box is actually in the box, so there's no cost the rest of the time. Bundles are not opened:
+a bundle holds only 16 buckets, no more than one inventory slot.
 
 **Counting is by item type only.** Durability, enchantments and names are ignored, so a
 half-used shovel counts the same as a new one.
@@ -116,7 +132,7 @@ Both lists are in `config.yml` and can be reloaded with `/bvs reload` without a 
 - PvP is out of scope (off server-wide already).
 - One running score.
 - No area protection around boxes: it would block teams building automation into them.
-- Still under discussion: which shovel types count (default: wooden only, set in config).
+- Spoons count stone shovels (decided 2026-12-03, replacing wooden). Other shovels can be added in config.
 
 ## Testing
 
@@ -128,4 +144,10 @@ Smoke-tested 2026-11-29 from the console: counting (16 buckets counted; dirt, wa
 deleted, not counted), damaged shovels count, hopper feeding, sign text and waxing, TNT next to the box,
 score set/reset, scores surviving a restart, loading with and without Floodgate.
 Also a double-chest box (both halves counted and emptied) and an old-format barrel box still loading.
+Tested 2026-12-03: shulker boxes in a box (buckets inside counted, other items and an empty shulker box
+counted as 0, coloured shulker boxes work): 32 + 3 loose + 16 = 51.
+Tested 2026-12-03 on normal terrain: `/bvs setup show` from the console put boxes 922 and 790 blocks out,
+177° apart, each on two bedrock blocks with a joined double chest, clear space above, and a spruce score sign
+9–10 blocks away. Deposits counted (stone shovels yes, wooden no). Refusal with existing boxes, `/bvs unset <team>`,
+and secret mode (hidden in `/bvs info` and in the "no longer a container" warning) all worked.
 Not yet tested: real players (team prompt, Bedrock form, join blocks, opening a box by hand, pistons).

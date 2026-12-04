@@ -6,10 +6,12 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Container;
+import org.bukkit.block.ShulkerBox;
 import org.bukkit.block.Sign;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Directional;
@@ -19,6 +21,7 @@ import org.bukkit.block.data.type.WallSign;
 import org.bukkit.block.sign.Side;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BlockStateMeta;
 
 import java.text.NumberFormat;
 import java.util.EnumSet;
@@ -64,7 +67,8 @@ public final class Boxes {
         if (b == null) return; // chunk not loaded: nothing can be going in, either
         if (!(b.getState(false) instanceof Container c)) {
             if (warnedBroken.add(t)) {
-                log.warning(t.id() + " box at " + box + " is no longer a container (" + b.getType()
+                String where = data.isHidden(t) ? "(location secret)" : "at " + box;
+                log.warning(t.id() + " box " + where + " is no longer a container (" + b.getType()
                         + "). Set it again with /bvs setbox " + t.id());
             }
             return;
@@ -76,14 +80,31 @@ public final class Boxes {
 
         Set<Material> counts = settings.team(t).items();
         long n = 0;
-        for (ItemStack s : inv.getContents()) {
-            if (s != null && counts.contains(s.getType())) n += s.getAmount();
-        }
+        for (ItemStack s : inv.getContents()) n += count(s, counts);
         inv.clear(); // delete everything, counted or not, so nothing clogs and nothing is counted twice
         if (n > 0) {
             data.addScore(t, n);
             updateSign(t);
         }
+    }
+
+    /**
+     * How many counted items this stack is worth. A shulker box counts what's inside it
+     * (shulker boxes can't hold other shulker boxes, so this never goes deeper than one level).
+     * The box itself is deleted with everything else.
+     */
+    private static long count(ItemStack s, Set<Material> counts) {
+        if (s == null) return 0;
+        if (counts.contains(s.getType())) return s.getAmount();
+        if (!Tag.SHULKER_BOXES.isTagged(s.getType())) return 0;
+        if (!(s.getItemMeta() instanceof BlockStateMeta meta)
+                || !meta.hasBlockState()
+                || !(meta.getBlockState() instanceof ShulkerBox shulker)) return 0;
+        long inside = 0;
+        for (ItemStack i : shulker.getInventory().getContents()) {
+            if (i != null && counts.contains(i.getType())) inside += i.getAmount();
+        }
+        return inside * s.getAmount();
     }
 
     // ---- signs ----
@@ -103,7 +124,8 @@ public final class Boxes {
         }
         staleSigns.remove(t);
         if (!(b.getState() instanceof Sign sign)) {
-            log.warning(t.id() + " score sign at " + spot.sign() + " is no longer a sign. Set it again with /bvs setsign " + t.id());
+            String where = data.isHidden(t) ? "(location secret)" : "at " + spot.sign();
+            log.warning(t.id() + " score sign " + where + " is no longer a sign. Set it again with /bvs setsign " + t.id());
             return;
         }
         List<Component> lines = signLines(t);

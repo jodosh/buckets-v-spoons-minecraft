@@ -6,3 +6,4 @@ build/
 
 # Private planning notes, kept local
 Plan.txt
+/run-old-*/

@@ -20,11 +20,15 @@ public final class Settings {
 
     public record TeamSettings(String displayName, NamedTextColor color, Set<Material> items) {}
 
+    /** /bvs setup: box distances from the admin, and how far the sign sits from its box. */
+    public record SetupSettings(int minDistance, int maxDistance, int signDistance) {}
+
     private final Map<Team, TeamSettings> teams = new EnumMap<>(Team.class);
     private final long drainIntervalTicks;
     private final long saveIntervalSeconds;
     private final List<String> signLines;
     private final boolean promptOnJoin;
+    private final SetupSettings setup;
 
     public Settings(FileConfiguration cfg, Logger log) {
         for (Team t : Team.values()) {
@@ -56,6 +60,14 @@ public final class Settings {
         while (lines.size() < 4) lines.add("");
         signLines = List.copyOf(lines.subList(0, 4));
         promptOnJoin = cfg.getBoolean("prompt-on-join", true);
+        int min = Math.max(32, cfg.getInt("setup.min-distance", 250));
+        int max = cfg.getInt("setup.max-distance", 1000);
+        if (max < min) {
+            log.warning("setup.max-distance is less than setup.min-distance; using " + min + " for both");
+            max = min;
+        }
+        int sign = Math.clamp(cfg.getInt("setup.sign-distance", 10), 3, 30);
+        setup = new SetupSettings(min, max, sign);
     }
 
     private static String defaultName(Team t) {
@@ -76,6 +88,10 @@ public final class Settings {
 
     public List<String> signLines() {
         return signLines;
+    }
+
+    public SetupSettings setup() {
+        return setup;
     }
 
     public boolean promptOnJoin() {

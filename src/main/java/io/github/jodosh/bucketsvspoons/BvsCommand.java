@@ -1,10 +1,13 @@
 package io.github.jodosh.bucketsvspoons;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.Barrel;
 import org.bukkit.block.Chest;
@@ -32,13 +35,19 @@ public final class BvsCommand implements TabExecutor {
     private final Boxes boxes;
     private final Teams teams;
     private final Supplier<Settings> settings;
+    private final WorldSetup setup;
+    /** Set when Floodgate is installed; null otherwise. */
+    private final BedrockForms bedrock;
 
-    public BvsCommand(BucketsVSpoons plugin, GameData data, Boxes boxes, Teams teams, Supplier<Settings> settings) {
+    public BvsCommand(BucketsVSpoons plugin, GameData data, Boxes boxes, Teams teams, Supplier<Settings> settings,
+                      WorldSetup setup, BedrockForms bedrock) {
         this.plugin = plugin;
         this.data = data;
         this.boxes = boxes;
         this.teams = teams;
         this.settings = settings;
+        this.setup = setup;
+        this.bedrock = bedrock;
     }
 
     @Override
@@ -54,7 +63,8 @@ public final class BvsCommand implements TabExecutor {
             case "setbox" -> { if (requireAdmin(s)) setBox(s, a); }
             case "setsign" -> { if (requireAdmin(s)) setSign(s, a); }
             case "setjoin" -> { if (requireAdmin(s)) setJoin(s, a); }
-            case "unset" -> { if (requireAdmin(s)) unset(s); }
+            case "setup" -> { if (requireAdmin(s)) setup(s, a); }
+            case "unset" -> { if (requireAdmin(s)) unset(s, a); }
             case "team" -> { if (requireAdmin(s)) teamAdmin(s, a); }
             case "info" -> { if (requireAdmin(s)) info(s); }
             case "reload" -> {
@@ -125,6 +135,7 @@ public final class BvsCommand implements TabExecutor {
             }
         }
         data.setBox(t, box);
+        data.setHidden(t, false); // placed by hand, so the admin knows where it is anyway
         boxes.drain(t); // anything already in it is cleared now, and doesn't count
         ok(s, settings.get().team(t).displayName() + " box set: " + box + ".");
     }
@@ -174,8 +185,94 @@ public final class BvsCommand implements TabExecutor {
                 + " now joins " + settings.get().team(t).displayName() + ".");
     }
 
-    /** Remove whatever box, sign or join block the admin is looking at. */
-    private void unset(CommandSender s) {
+    /**
+     * /bvs setup [show|secret]: place both boxes and signs automatically. Asks whether to show the
+     * admin where they went if neither is given.
+     */
+    private void setup(CommandSender s, String[] a) {
+        Player p = s instanceof Player pl ? pl : null;
+        if (p != null && p.getWorld().getEnvironment() != World.Environment.NORMAL) {
+            err(s, "Run this in the overworld.");
+            return;
+        }
+        List<String> taken = Arrays.stream(Team.values()).filter(t -> data.box(t).isPresent()).map(Team::id).toList();
+        if (!taken.isEmpty()) {
+            err(s, "There's already a " + String.join(" and a ", taken) + " box. Remove "
+                    + (taken.size() > 1 ? "them" : "it") + " first with /bvs unset <team> "
+                    + "(the old blocks stay in the world as ordinary blocks).");
+            return;
+        }
+        if (setup.running()) {
+            err(s, "Setup is already running. Wait for it to finish.");
+            return;
+        }
+        String mode = a.length >= 2 ? a[1].toLowerCase(Locale.ROOT) : "";
+        if (!mode.equals("show") && !mode.equals("secret")) {
+            if (p != null && mode.isEmpty()) askSetupMode(p);
+            else err(s, p != null ? "Usage: /bvs setup [show|secret]"
+                    : "Usage from the console: /bvs setup <show|secret> <x> <z> (around that spot in the overworld)");
+            return;
+        }
+        World w;
+        double x;
+        double z;
+        if (p != null) {
+            w = p.getWorld();
+            x = p.getLocation().getX();
+            z = p.getLocation().getZ();
+        } else {
+            w = Bukkit.getWorlds().stream().filter(x0 -> x0.getEnvironment() == World.Environment.NORMAL)
+                    .findFirst().orElse(null);
+            if (w == null || a.length < 4) {
+                err(s, "Usage from the console: /bvs setup <show|secret> <x> <z>");
+                return;
+            }
+            try {
+                x = Double.parseDouble(a[2]);
+                z = Double.parseDouble(a[3]);
+            } catch (NumberFormatException e) {
+                err(s, "x and z must be numbers.");
+                return;
+            }
+        }
+        setup.run(s, w, x, z, mode.equals("show"));
+    }
+
+    private void askSetupMode(Player p) {
+        Settings.SetupSettings ss = settings.get().setup();
+        String q = "Place both boxes " + ss.minDistance() + "-" + ss.maxDistance()
+                + " blocks from you, in opposite directions. "
+                + "Do you want to be told where they are?";
+        if (bedrock != null && bedrock.isBedrock(p)) {
+            bedrock.sendChoice(p, q, List.of("Show me where", "Keep it secret"),
+                    (player, i) -> player.performCommand("bvs setup " + (i == 0 ? "show" : "secret")));
+            return;
+        }
+        p.sendMessage(Component.text(q + " ", NamedTextColor.GRAY)
+                .append(Component.text("[Show me where]", NamedTextColor.AQUA)
+                        .clickEvent(ClickEvent.runCommand("/bvs setup show"))
+                        .hoverEvent(HoverEvent.showText(Component.text("For testing: you'll get the coordinates"))))
+                .append(Component.text("  "))
+                .append(Component.text("[Keep it secret]", NamedTextColor.GOLD)
+                        .clickEvent(ClickEvent.runCommand("/bvs setup secret"))
+                        .hoverEvent(HoverEvent.showText(Component.text("For the event: nobody is told, not even you")))));
+    }
+
+    /** /bvs unset <team>: forget that team's box and sign wherever they are. Otherwise, the block looked at. */
+    private void unset(CommandSender s, String[] a) {
+        if (a.length >= 2) {
+            Team t = teamArg(s, a, 1);
+            if (t == null) return;
+            if (data.box(t).isEmpty() && data.sign(t).isEmpty()) {
+                info(s, t.id() + " has no box or score sign set.");
+                return;
+            }
+            data.removeBox(t);
+            data.removeSign(t);
+            ok(s, "Removed the " + t.id() + " box and score sign. The blocks are still in the world, "
+                    + "now ordinary blocks.");
+            return;
+        }
         Player p = player(s);
         if (p == null) return;
         Block b = p.getTargetBlockExact(REACH);
@@ -266,8 +363,8 @@ public final class BvsCommand implements TabExecutor {
             s.sendMessage(Component.text(ts.displayName() + ": ", ts.color())
                     .append(Component.text("score " + data.score(t)
                             + ", players " + data.playerCount(t)
-                            + ", box " + data.box(t).map(Box::toString).orElse("not set")
-                            + ", sign " + data.sign(t).map(x -> x.sign().toString()).orElse("not set")
+                            + ", box " + data.box(t).map(b -> data.isHidden(t) ? "set (location secret)" : b.toString()).orElse("not set")
+                            + ", sign " + data.sign(t).map(x -> data.isHidden(t) ? "set (location secret)" : x.sign().toString()).orElse("not set")
                             + ", counts " + ts.items(), NamedTextColor.GRAY)));
         }
         s.sendMessage(Component.text("Join blocks: " + data.joinBlocks().size(), NamedTextColor.GRAY));
@@ -282,7 +379,8 @@ public final class BvsCommand implements TabExecutor {
                     "/bvs setbox <team> - look at a barrel or double chest on bedrock",
                     "/bvs setsign <team> - look at a sign",
                     "/bvs setjoin <team> - look at a plate/button/sign",
-                    "/bvs unset - look at a box, sign or join block",
+                    "/bvs setup [show|secret] - place both boxes and signs around you",
+                    "/bvs unset [team] - a team's box and sign, or what you look at",
                     "/bvs team set <player> <team>",
                     "/bvs score set <team> <n> | reset confirm",
                     "/bvs info | reload"));
@@ -336,13 +434,14 @@ public final class BvsCommand implements TabExecutor {
         List<String> out;
         if (a.length == 1) {
             out = admin
-                    ? List.of("join", "score", "setbox", "setsign", "setjoin", "unset", "team", "info", "reload")
+                    ? List.of("join", "score", "setup", "setbox", "setsign", "setjoin", "unset", "team", "info", "reload")
                     : List.of("join", "score");
         } else {
             String sub = a[0].toLowerCase(Locale.ROOT);
             out = switch (sub) {
                 case "join" -> a.length == 2 ? teamIds : List.of();
-                case "setbox", "setsign", "setjoin" -> admin && a.length == 2 ? teamIds : List.of();
+                case "setbox", "setsign", "setjoin", "unset" -> admin && a.length == 2 ? teamIds : List.of();
+                case "setup" -> admin && a.length == 2 ? List.of("show", "secret") : List.of();
                 case "team" -> !admin ? List.<String>of() : switch (a.length) {
                     case 2 -> List.of("set");
                     case 3 -> Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();

@@ -6,6 +6,7 @@ import org.bukkit.plugin.Plugin;
 import org.geysermc.cumulus.form.SimpleForm;
 import org.geysermc.floodgate.api.FloodgateApi;
 
+import java.util.List;
 import java.util.function.BiConsumer;
 
 /**
@@ -27,16 +28,20 @@ public final class BedrockForms {
 
     public void sendTeamForm(Player p, Settings settings, BiConsumer<Player, Team> onPick) {
         Team[] teams = Team.values();
-        SimpleForm.Builder form = SimpleForm.builder()
-                .title("Buckets v Spoons")
-                .content("Pick your team. You can switch later.");
-        for (Team t : teams) form.button(settings.team(t).displayName());
+        List<String> names = java.util.Arrays.stream(teams).map(t -> settings.team(t).displayName()).toList();
+        sendChoice(p, "Pick your team. You can switch later.", names, (player, i) -> onPick.accept(player, teams[i]));
+    }
+
+    /** A pop-up with one button per choice. onPick gets the button's index, on the server thread. */
+    public void sendChoice(Player p, String question, List<String> buttons, BiConsumer<Player, Integer> onPick) {
+        SimpleForm.Builder form = SimpleForm.builder().title("Buckets v Spoons").content(question);
+        for (String b : buttons) form.button(b);
         form.validResultHandler(response -> {
             int i = response.clickedButtonId();
-            if (i < 0 || i >= teams.length) return;
+            if (i < 0 || i >= buttons.size()) return;
             // Form answers arrive on a network thread; do the work on the server thread.
             Bukkit.getScheduler().runTask(plugin, () -> {
-                if (p.isOnline()) onPick.accept(p, teams[i]);
+                if (p.isOnline()) onPick.accept(p, i);
             });
         });
         api.sendForm(p.getUniqueId(), form.build());

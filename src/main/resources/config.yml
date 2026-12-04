@@ -10,7 +10,7 @@ teams:
   spoons:
     display-name: "Spoons"
     color: gold
-    items: [WOODEN_SHOVEL] # still under discussion; add IRON_SHOVEL etc. here if agreed
+    items: [STONE_SHOVEL]  # add other shovels here (e.g. WOODEN_SHOVEL, IRON_SHOVEL) to count those too
 
 # How often the boxes are emptied and counted, in ticks (20 ticks = 1 second).
 drain-interval-ticks: 20
@@ -25,6 +25,13 @@ sign-lines:
   - "<black><score></black>"
   - "<dark_gray>delivered</dark_gray>"
   - ""
+
+# /bvs setup: where it places the two boxes, in blocks from the admin who runs it.
+# The boxes go in roughly opposite directions, each with a spruce score sign about sign-distance away.
+setup:
+  min-distance: 250
+  max-distance: 1000
+  sign-distance: 10
 
 # Ask players without a team to pick one when they join (Bedrock: pop-up form; Java: chat buttons).
 prompt-on-join: true

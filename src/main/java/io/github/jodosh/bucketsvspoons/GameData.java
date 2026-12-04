@@ -53,6 +53,8 @@ public final class GameData {
     private final Map<Team, SignSpot> signs = new EnumMap<>(Team.class);
     private final Map<BlockKey, Team> joinBlocks = new HashMap<>();
     private final Map<Team, Long> scores = new EnumMap<>(Team.class);
+    /** Teams whose box and sign were placed by /bvs setup in secret: /bvs info doesn't show where. */
+    private final Set<Team> hidden = java.util.EnumSet.noneOf(Team.class);
     private boolean scoresDirty;
 
     /** Box, the bedrock under it, signs and their supports. Rebuilt when any of them change. */
@@ -92,6 +94,7 @@ public final class GameData {
             BlockKey support = BlockKey.parse(data.getString("signs." + t.id() + ".support"));
             if (sign != null) signs.put(t, new SignSpot(sign, support));
         }
+        for (String id : data.getStringList("hidden")) Team.parse(id).ifPresent(hidden::add);
         ConfigurationSection j = data.getConfigurationSection("join-blocks");
         if (j != null) {
             for (String team : j.getKeys(false)) {
@@ -156,10 +159,19 @@ public final class GameData {
     }
 
     public void removeBox(Team t) {
+        hidden.remove(t);
         if (boxes.remove(t) != null) {
             rebuildProtected();
             saveData();
         }
+    }
+
+    public boolean isHidden(Team t) {
+        return hidden.contains(t);
+    }
+
+    public void setHidden(Team t, boolean h) {
+        if (h ? hidden.add(t) : hidden.remove(t)) saveData();
     }
 
     public Optional<SignSpot> sign(Team t) {
@@ -255,6 +267,7 @@ public final class GameData {
             y.set("signs." + t.id() + ".sign", sp.sign().serialize());
             if (sp.support() != null) y.set("signs." + t.id() + ".support", sp.support().serialize());
         });
+        if (!hidden.isEmpty()) y.set("hidden", hidden.stream().map(Team::id).toList());
         Map<Team, java.util.List<String>> byTeam = new EnumMap<>(Team.class);
         joinBlocks.forEach((k, t) -> byTeam.computeIfAbsent(t, x -> new java.util.ArrayList<>()).add(k.serialize()));
         byTeam.forEach((t, list) -> y.set("join-blocks." + t.id(), list));
