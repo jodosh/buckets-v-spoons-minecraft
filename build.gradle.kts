@@ -13,7 +13,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.3.build.270-stable")
+    compileOnly("io.papermc.paper:paper-api:26.3.build.273-stable")
     compileOnly("org.geysermc.floodgate:api:2.2.5-SNAPSHOT")
 }
 
